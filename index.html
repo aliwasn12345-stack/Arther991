@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>متابعة طلاب الأنفال</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#6b46c1"/>
+  <style>
+    :root{
+      --green:#16a34a;
+      --purple:#6b46c1;
+      --bg:#f7fafc;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --accent: var(--green);
+    }
+    [data-theme="dark"]{
+      --bg:#0f172a;
+      --card:#0b1220;
+      --muted:#94a3b8;
+    }
+    *{box-sizing:border-box;font-family: "Cairo", system-ui, Arial, sans-serif}
+    body{margin:0;background:linear-gradient(180deg,#ecfeff 0%, #f5f3ff 100%);background-color:var(--bg);color:#0f172a;padding:18px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--green),var(--purple));display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    h1{margin:0;font-size:20px}
+    .meta{color:var(--muted)}
+    .controls{display:flex;gap:8px;align-items:center}
+    button{cursor:pointer;padding:8px 12px;border-radius:8px;border:0;background:var(--accent);color:white;font-weight:600}
+    .btn-outline{background:transparent;border:1px solid rgba(0,0,0,0.08);color:inherit}
+    .container{max-width:1100px;margin:0 auto}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+    .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(12,12,20,0.06)}
+    .center{text-align:center}
+    .small{font-size:13px;color:var(--muted)}
+    .student-name{font-size:18px;font-weight:700;color:var(--purple)}
+    .actions{display:flex;gap:8px;margin-top:10px}
+    .modal{position:fixed;inset:0;background:rgba(2,6,23,0.5);display:flex;align-items:center;justify-content:center;padding:18px}
+    .modal .card{max-width:520px;width:100%}
+    label{display:block;font-size:13px;margin-bottom:6px}
+    input[type="text"], select, textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #e6e9ef;margin-bottom:10px}
+    .row{display:flex;gap:8px}
+    .row .col{flex:1}
+    footer{margin-top:22px;text-align:center;color:var(--muted);font-size:13px}
+    .badge{display:inline-block;padding:6px 10px;border-radius:999px;background:linear-gradient(90deg,var(--purple),var(--green));color:white;font-weight:700}
+    .holiday{background:#ffe4e6;color:#9f1239;padding:8px;border-radius:8px;text-align:center;font-weight:700}
+    /* responsive tweaks */
+    @media(max-width:600px){header{flex-direction:column;align-items:flex-start;gap:8px}}
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <!-- small SVG book+pen -->
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M3 6.5C3 5.12 4.12 4 5.5 4H13" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M21 6.5C21 5.12 19.88 4 18.5 4H11" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 20.5V6.5" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M21 20.5V6.5" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M8 13l7-7" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>مدرسة الأنفال الابتدائية للبنين</h1>
+        <div class="meta">المعلم: علي عبدالله — مادة: العلوم</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="small" id="datetime">...</div>
+      <button id="themeToggle" title="تبديل الوضع">🌗</button>
+      <button id="addStudentBtn">➕ إضافة تلميذ</button>
+      <button id="exportBtn" class="btn-outline">⬇ تصدير</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="holidayBanner" style="display:none" class="holiday">استراحة</div>
+
+    <section>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong>قائمة التلاميذ</strong><div class="small">اضغط على أي بطاقة لفتح صفحة التلميذ</div></div>
+          <div class="small">يمكنك تعديل التقييم وحفظه تلقائيًا</div>
+        </div>
+        <div id="studentsGrid" class="grid" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <section id="studentView" style="display:none;margin-top:14px">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="student-name" id="sv_name">---</div>
+            <div class="small" id="sv_school">---</div>
+          </div>
+          <div style="text-align:left">
+            <div id="sv_day" class="small"></div>
+            <div id="sv_datetime" class="small"></div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" id="sv_holiday" ></div>
+
+        <div style="margin-top:12px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">
+            <div>
+              <label>الحضور</label>
+              <select id="score_attendance"></select>
+            </div>
+            <div>
+              <label>المشاركة</label>
+              <select id="score_participation"></select>
+            </div>
+            <div>
+              <label>التحضير</label>
+              <select id="score_preparation"></select>
+            </div>
+            <div>
+              <label>الواجب اليومي</label>
+              <select id="score_homework"></select>
+            </div>
+            <div>
+              <label>الدفتر</label>
+              <select id="score_notebook"></select>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+            <button id="calcBtn">حساب التقييم</button>
+            <div style="margin-right:10px">
+              التقييم: <span id="computedRating" class="badge">-</span>
+            </div>
+            <button id="saveBtn" class="btn-outline">حفظ</button>
+            <button id="backBtn" class="btn-outline">رجوع</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <label>ملاحظات</label>
+            <textarea id="notes" rows="3"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    تم الإنشاء لمدرسة الأنفال — يمكنك رفع هذا المجلد على GitHub Pages ومن ثم تثبيته على الجوال.
+  </footer>
+</div>
+
+<script>
+// ---------- Utilities ----------
+const STORAGE_KEY = 'anfaal_students_v1';
+const now = () => new Date();
+function formatDateTime(d){
+  return new Intl.DateTimeFormat('ar-IQ',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(d);
+}
+function dayName(d){ return new Intl.DateTimeFormat('ar-IQ',{weekday:'long'}).format(d); }
+
+function isWeekendDate(d){
+  const name = dayName(d);
+  return name.includes('الجمعة') || name.includes('السبت');
+}
+
+// ---------- State ----------
+let students = [];
+let activeIndex = null;
+let theme = localStorage.getItem('anfaal_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+document.documentElement.setAttribute('data-theme', theme);
+
+// ---------- Init UI ----------
+const studentsGrid = document.getElementById('studentsGrid');
+const datetimeEl = document.getElementById('datetime');
+const holidayBanner = document.getElementById('holidayBanner');
+
+function updateDateTime(){
+  const d = now();
+  datetimeEl.textContent = dayName(d) + ' — ' + formatDateTime(d);
+  if(isWeekendDate(d)) holidayBanner.style.display = 'block'; else holidayBanner.style.display = 'none';
+}
+setInterval(updateDateTime,1000);
+updateDateTime();
+
+// ---------- Load / Save ----------
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    students = raw ? JSON.parse(raw) : [];
+  }catch(e){ students = []; }
+}
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+}
+
+// ---------- Render list ----------
+function renderList(){
+  studentsGrid.innerHTML = '';
+  if(students.length===0){
+    studentsGrid.innerHTML = '<div class="card center" style="grid-column:1/-1">لا يوجد تلاميذ بعد — اضغط إضافة تلميذ</div>';
+    return;
+  }
+  students.forEach((s, idx) => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `<div><div class="student-name">${escapeHtml(s.name)}</div><div class="small">${escapeHtml(s.school)} — الصف: ${escapeHtml(s.grade)}</div><div class="small">آخر تحديث: ${s.lastUpdated? s.lastUpdated : '-'}</div></div>
+      <div class="actions">
+        <button onclick="openStudent(${idx})">فتح الصفحة</button>
+        <button onclick="copyStudent(${idx})" class="btn-outline">نسخ</button>
+      </div>`;
+    studentsGrid.appendChild(el);
+  });
+}
+
+function escapeHtml(s){ return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+// ---------- Add / Copy ----------
+document.getElementById('addStudentBtn').addEventListener('click',()=>openAddModal());
+function openAddModal(pref){
+  const name = prompt('اسم التلميذ:', pref && pref.name? pref.name : '');
+  if(!name) return;
+  const grade = prompt('الصف:', pref && pref.grade? pref.grade : '');
+  const school = 'مدرسة الأنفال الابتدائية للبنين';
+  const s = {
+    id: Date.now(),
+    name, grade, school,
+    scores: { attendance:3, participation:3, preparation:3, homework:3, notebook:3},
+    notes: '',
+    lastUpdated: new Date().toISOString(),
+    computedRating: null,
+    isHolidayForced: false
+  };
+  students.push(s); save(); renderList();
+}
+
+function copyStudent(idx){
+  const s = JSON.parse(JSON.stringify(students[idx]));
+  s.id = Date.now();
+  s.name = s.name + ' (نسخة)';
+  students.push(s); save(); renderList();
+}
+
+// ---------- Open student view ----------
+function openStudent(idx){
+  activeIndex = idx;
+  const s = students[idx];
+  document.getElementById('studentView').style.display = 'block';
+  document.querySelector('main').scrollIntoView({behavior:'smooth'});
+  document.getElementById('sv_name').textContent = s.name;
+  document.getElementById('sv_school').textContent = s.school + ' — الصف: ' + s.grade;
+  document.getElementById('sv_day').textContent = dayName(now());
+  document.getElementById('sv_datetime').textContent = formatDateTime(now());
+  document.getElementById('notes').value = s.notes || '';
+  document.getElementById('sv_holiday').innerHTML = (isWeekendDate(now())||s.isHolidayForced)? '<div class=\"holiday\">استراحة</div>' : '';
+  fillScoreSelect('score_attendance', s.scores.attendance);
+  fillScoreSelect('score_participation', s.scores.participation);
+  fillScoreSelect('score_preparation', s.scores.preparation);
+  fillScoreSelect('score_homework', s.scores.homework);
+  fillScoreSelect('score_notebook', s.scores.notebook);
+  document.getElementById('computedRating').textContent = s.computedRating !== null ? s.computedRating : '-';
+  document.getElementById('studentView').scrollIntoView({behavior:'smooth'});
+}
+
+function fillScoreSelect(id, val){
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  for(let i=1;i<=5;i++){
+    const opt = document.createElement('option'); opt.value = i; opt.textContent = i;
+    if(i===val) opt.selected = true;
+    el.appendChild(opt);
+  }
+}
+
+// ---------- Save / Back ----------
+document.getElementById('saveBtn').addEventListener('click',()=>{
+  if(activeIndex===null) return;
+  const s = students[activeIndex];
+  s.scores.attendance = Number(document.getElementById('score_attendance').value);
+  s.scores.participation = Number(document.getElementById('score_participation').value);
+  s.scores.preparation = Number(document.getElementById('score_preparation').value);
+  s.scores.homework = Number(document.getElementById('score_homework').value);
+  s.scores.notebook = Number(document.getElementById('score_notebook').value);
+  s.notes = document.getElementById('notes').value;
+  s.lastUpdated = new Date().toISOString();
+  save(); renderList(); alert('تم حفظ بيانات التلميذ');
+});
+
+document.getElementById('backBtn').addEventListener('click',()=>{
+  document.getElementById('studentView').style.display = 'none';
+  activeIndex = null;
+});
+
+// ---------- Calculate ----------
+document.getElementById('calcBtn').addEventListener('click',()=>{
+  if(activeIndex===null) return;
+  const s = students[activeIndex];
+  const vals = Object.values(s.scores).map(v=>Number(v)||0);
+  const sum = vals.reduce((a,b)=>a+b,0);
+  const avg = Math.round((sum/vals.length)*100)/100;
+  s.computedRating = avg; document.getElementById('computedRating').textContent = avg;
+  s.lastUpdated = new Date().toISOString(); save(); renderList();
+});
+
+// ---------- Export (JSON) ----------
+document.getElementById('exportBtn').addEventListener('click',()=>{
+  const data = JSON.stringify(students, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'anfaal_students.json'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+// ---------- Theme toggle ----------
+document.getElementById('themeToggle').addEventListener('click', ()=>{
+  theme = theme === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('anfaal_theme', theme);
+});
+
+// ---------- Init ----------
+load(); renderList();
+
+// ---------- Service Worker registration ----------
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('service-worker.js').catch(()=>{console.log('SW registration failed');});
+}
+</script>
+</body>
+</html>
